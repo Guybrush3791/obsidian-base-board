@@ -3,6 +3,7 @@ import {
   assignLanes,
   buildMonthGrid,
   formatMinutes,
+  isWithin24Hours,
   parseCardDate,
   shiftMonth,
 } from "../src/calendar-utils";
@@ -121,5 +122,28 @@ describe("assignLanes", () => {
       { lane: 1, lanes: 2 },
       { lane: 0, lanes: 2 },
     ]);
+  });
+});
+
+describe("isWithin24Hours", () => {
+  const now = new Date(2026, 10, 30, 10, 0);
+
+  it("flags timed dates within a day of now", () => {
+    expect(isWithin24Hours(parseCardDate("2026-11-30T18:00")!, now)).toBe(true);
+    expect(isWithin24Hours(parseCardDate("2026-12-01T09:59")!, now)).toBe(true);
+    expect(isWithin24Hours(parseCardDate("2026-11-29T10:01")!, now)).toBe(true);
+  });
+
+  it("ignores dates a day or more away", () => {
+    expect(isWithin24Hours(parseCardDate("2026-12-01T10:00")!, now)).toBe(
+      false,
+    );
+    expect(isWithin24Hours(parseCardDate("2026-12-05")!, now)).toBe(false);
+    expect(isWithin24Hours(parseCardDate("2026-11-28")!, now)).toBe(false);
+  });
+
+  it("treats all-day dates as local midnight", () => {
+    expect(isWithin24Hours(parseCardDate("2026-12-01")!, now)).toBe(true);
+    expect(isWithin24Hours(parseCardDate("2026-11-30")!, now)).toBe(true);
   });
 });

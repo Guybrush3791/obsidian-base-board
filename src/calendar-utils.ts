@@ -166,3 +166,18 @@ export function assignLanes(starts: number[], duration = 60): Lane[] {
   flush();
   return result;
 }
+
+/** The local Date a card date points at (all-day dates resolve to midnight). */
+export function cardDateToDate(date: CardDate): Date {
+  const [year, month, day] = date.dateKey.split("-").map(Number);
+  return new Date(year, month - 1, day, 0, date.minutes ?? 0);
+}
+
+/** True when the card date lies less than 24 hours from `now`, either side. */
+export function isWithin24Hours(
+  date: CardDate,
+  now: Date = new Date(),
+): boolean {
+  const diff = cardDateToDate(date).getTime() - now.getTime();
+  return Math.abs(diff) < 24 * 60 * 60 * 1000;
+}

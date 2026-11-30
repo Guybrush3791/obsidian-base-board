@@ -253,3 +253,41 @@ export class CreateBoardModal extends Modal {
     this.contentEl.empty();
   }
 }
+
+// ---------------------------------------------------------------------------
+//  Confirmation modal (destructive actions)
+// ---------------------------------------------------------------------------
+
+export class ConfirmModal extends Modal {
+  constructor(
+    app: App,
+    private title: string,
+    private message: string,
+    private confirmText: string,
+    private onConfirm: () => void,
+  ) {
+    super(app);
+  }
+
+  onOpen(): void {
+    this.setTitle(this.title);
+    this.contentEl.createEl("p", { text: this.message });
+
+    new Setting(this.contentEl)
+      .addButton((btn) =>
+        btn.setButtonText("Cancel").onClick(() => this.close()),
+      )
+      .addButton((btn) => {
+        btn.setButtonText(this.confirmText).onClick(() => {
+          this.close();
+          this.onConfirm();
+        });
+        // setWarning() is deprecated and setDestructive() needs Obsidian 1.13
+        btn.buttonEl.addClass("mod-warning");
+      });
+  }
+
+  onClose(): void {
+    this.contentEl.empty();
+  }
+}

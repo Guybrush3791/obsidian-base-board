@@ -489,6 +489,19 @@
   );
 }
 
+/* Card whose date property is less than 24 hours away */
+.base-board-card.base-board-card--due-soon,
+.base-board-card.base-board-card--due-soon:hover {
+  border-color: var(--color-red);
+  box-shadow: 0 0 0 1px var(--color-red);
+}
+
+.base-board-card.base-board-card--due-soon.base-board-card--selected {
+  box-shadow:
+    0 0 0 2px var(--color-red),
+    0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
 /* Native drag-and-drop can leave :hover latched to the card that shifted into
    the source slot. During the handoff, highlight the dropped card explicitly
    and suppress only the stale, non-selected hover target. */

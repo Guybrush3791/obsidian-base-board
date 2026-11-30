@@ -18,6 +18,8 @@ import { ORDER_PROPERTY, sanitizeFilename } from "./constants";
 import { relativeLuminance } from "./color-utils";
 import type { OrderValue } from "./order";
 import { CardDetailModal } from "./card-detail-modal";
+import { ConfirmModal } from "./modals";
+import { isWithin24Hours, parseCardDate } from "./calendar-utils";
 
 const IMAGE_EXTENSIONS = new Set([
   "apng",
@@ -103,6 +105,7 @@ export class CardManager {
     const cardEl =
       existingCardEl ?? cardsEl.createDiv({ cls: "base-board-card" });
     const renderVersion = this.getRenderVersion(entry);
+    cardEl.toggleClass("base-board-card--due-soon", this.isDueSoon(filePath));
 
     if (existingCardEl) {
       cardsEl.appendChild(cardEl);
@@ -218,6 +221,14 @@ export class CardManager {
           "base-board-card",
           this.view.app.workspace.getMostRecentLeaf(),
         );
+        menu.addSeparator();
+        menu.addItem((item) => {
+          item
+            .setTitle("Delete card")
+            .setIcon("lucide-trash-2")
+            .setWarning(true)
+            .onClick(() => this.confirmDeleteCard(file));
+        });
         menu.showAtMouseEvent(e);
       });
     }
@@ -515,14 +526,40 @@ export class CardManager {
       item
         .setTitle("Delete")
         .setIcon("lucide-trash-2")
-        .onClick(async () => {
-          await this.view.app.fileManager.trashFile(file);
-          new Notice(`Moved "${file.basename}" to trash`);
-        });
+        .setWarning(true)
+        .onClick(() => this.confirmDeleteCard(file));
     });
 
     const rect = anchorEl.getBoundingClientRect();
     menu.showAtPosition({ x: rect.right, y: rect.bottom });
+  }
+
+  /** Ask before moving a card's note to the trash. */
+  private confirmDeleteCard(file: TFile): void {
+    new ConfirmModal(
+      this.view.app,
+      "Delete card",
+      `Move "${file.basename}" to the trash?`,
+      "Delete",
+      () => {
+        void this.view.app.fileManager
+          .trashFile(file)
+          .then(() => new Notice(`Moved "${file.basename}" to trash`))
+          .catch((err) => new Notice(`Delete failed: ${String(err)}`));
+      },
+    ).open();
+  }
+
+  /** True when the card's date property is less than 24 hours from now. */
+  private isDueSoon(filePath: string): boolean {
+    const file = this.view.app.vault.getAbstractFileByPath(filePath);
+    if (!(file instanceof TFile)) return false;
+    const frontmatter =
+      this.view.app.metadataCache.getFileCache(file)?.frontmatter;
+    const date = parseCardDate(
+      frontmatter?.[this.view.getCalendarDateProperty()],
+    );
+    return date !== null && isWithin24Hours(date);
   }
 
   private startCardRename(titleEl: HTMLElement, file: TFile): void {
